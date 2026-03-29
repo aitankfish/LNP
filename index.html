@@ -1,0 +1,975 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LNP - Life Navigation Penguin</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700;800&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Poppins', sans-serif;
+    background: #0a0a1a;
+    color: #fff;
+    overflow: hidden;
+    height: 100vh;
+    width: 100vw;
+  }
+
+  /* ─── SLIDE SYSTEM ─── */
+  .slide {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.6s ease;
+  }
+  .slide.active {
+    opacity: 1;
+    pointer-events: all;
+  }
+
+  /* ─── NAV DOTS ─── */
+  .nav-dots {
+    position: fixed;
+    bottom: 30px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 12px;
+    z-index: 100;
+  }
+  .nav-dot {
+    width: 14px; height: 14px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.25);
+    cursor: pointer;
+    transition: all 0.3s;
+    border: none;
+  }
+  .nav-dot.active {
+    background: #4fc3f7;
+    box-shadow: 0 0 12px #4fc3f7;
+    transform: scale(1.3);
+  }
+
+  /* ═══════════════════════════════════
+     SLIDE 1 — THE FLOW
+     ═══════════════════════════════════ */
+  #slide1 { background: linear-gradient(135deg, #0a0a1a 0%, #1a1a3e 100%); }
+
+  .slide1-title {
+    font-size: 2.4rem;
+    font-weight: 800;
+    margin-bottom: 10px;
+    background: linear-gradient(90deg, #4fc3f7, #ab47bc);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .slide1-subtitle {
+    font-size: 1rem;
+    color: rgba(255,255,255,0.6);
+    margin-bottom: 50px;
+    font-weight: 300;
+  }
+
+  .flow-container {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    flex-wrap: nowrap;
+  }
+
+  .flow-card {
+    width: 260px;
+    min-height: 340px;
+    border-radius: 24px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 30px 20px;
+    position: relative;
+    opacity: 0;
+    transform: translateY(40px);
+    text-align: center;
+  }
+  .flow-card.visible {
+    animation: cardIn 0.6s forwards;
+  }
+
+  @keyframes cardIn {
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .flow-card.card-watch {
+    background: linear-gradient(135deg, #1b2838, #2a3f55);
+    border: 1px solid rgba(79,195,247,0.3);
+  }
+  .flow-card.card-person {
+    background: linear-gradient(135deg, #2d1b3d, #3d2255);
+    border: 1px solid rgba(171,71,188,0.3);
+  }
+  .flow-card.card-ai {
+    background: linear-gradient(135deg, #1b382b, #225540);
+    border: 1px solid rgba(76,175,80,0.3);
+  }
+
+  .flow-icon {
+    font-size: 80px;
+    margin-bottom: 16px;
+    line-height: 1;
+  }
+  .flow-label {
+    font-size: 1rem;
+    font-weight: 600;
+    margin-bottom: 6px;
+  }
+  .flow-desc {
+    font-size: 0.78rem;
+    color: rgba(255,255,255,0.55);
+    line-height: 1.5;
+  }
+
+  /* Watch metrics list */
+  .watch-metrics {
+    text-align: left;
+    width: 100%;
+    margin-top: 8px;
+  }
+  .metric {
+    font-size: 0.68rem;
+    color: rgba(255,255,255,0.7);
+    padding: 4px 8px;
+    margin: 3px 0;
+    border-radius: 6px;
+    background: rgba(79,195,247,0.06);
+    border-left: 2px solid rgba(79,195,247,0.3);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .metric-icon {
+    font-size: 0.75rem;
+    width: 18px;
+    text-align: center;
+  }
+
+  /* Arrows between cards */
+  .flow-arrow {
+    font-size: 2rem;
+    color: rgba(255,255,255,0.3);
+    opacity: 0;
+    animation: arrowPulse 1.5s ease-in-out infinite;
+  }
+  .flow-arrow.visible {
+    opacity: 1;
+  }
+  @keyframes arrowPulse {
+    0%, 100% { opacity: 0.3; transform: translateX(0); }
+    50% { opacity: 1; transform: translateX(6px); }
+  }
+
+  /* Watch animation */
+  .watch-svg {
+    width: 100px;
+    height: 120px;
+    margin-bottom: 12px;
+  }
+  .watch-pulse-ring {
+    animation: pulseRing 1.5s ease-in-out infinite;
+    transform-origin: center;
+  }
+  @keyframes pulseRing {
+    0%, 100% { r: 18; opacity: 0.6; }
+    50% { r: 24; opacity: 0; }
+  }
+
+  /* Person shake */
+  .person-icon {
+    display: inline-block;
+    font-size: 80px;
+    line-height: 1;
+  }
+  .person-icon.shaking {
+    animation: shake 0.4s ease-in-out infinite;
+  }
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-3px) rotate(-1deg); }
+    75% { transform: translateX(3px) rotate(1deg); }
+  }
+
+  /* Penguin bounce */
+  .penguin-icon {
+    display: inline-block;
+    font-size: 80px;
+    line-height: 1;
+  }
+  .penguin-icon.bouncing {
+    animation: penguinBounce 1s ease-in-out infinite;
+  }
+  @keyframes penguinBounce {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-8px); }
+  }
+
+  /* ═══════════════════════════════════
+     SLIDE 2 — INTERACTIVE DEMO
+     ═══════════════════════════════════ */
+  #slide2 { background: linear-gradient(135deg, #0a1a0a 0%, #1a2a3e 100%); }
+
+  .demo-title {
+    font-size: 1.6rem;
+    font-weight: 700;
+    margin-bottom: 40px;
+    color: rgba(255,255,255,0.8);
+  }
+
+  .demo-scene {
+    display: flex;
+    align-items: flex-end;
+    gap: 60px;
+    position: relative;
+    min-height: 400px;
+  }
+
+  /* Phone mockup */
+  .phone {
+    width: 220px;
+    height: 420px;
+    background: #111;
+    border-radius: 30px;
+    border: 3px solid #333;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    overflow: hidden;
+    position: relative;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+  }
+  .phone-notch {
+    width: 80px;
+    height: 22px;
+    background: #000;
+    border-radius: 0 0 14px 14px;
+    position: absolute;
+    top: 0;
+    z-index: 5;
+  }
+  .phone-screen {
+    width: 100%;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 40px 16px 20px;
+    position: relative;
+  }
+
+  /* ─ States ─ */
+  .state-idle .phone-screen {
+    background: linear-gradient(180deg, #1a1a3e, #0f0f2a);
+  }
+  .state-panic .phone-screen {
+    background: linear-gradient(180deg, #3e1a1a, #2a0f0f);
+    animation: bgPulseRed 1.2s ease-in-out infinite;
+  }
+  @keyframes bgPulseRed {
+    0%, 100% { background: linear-gradient(180deg, #3e1a1a, #2a0f0f); }
+    50% { background: linear-gradient(180deg, #5e2a2a, #3a1515); }
+  }
+  .state-calming .phone-screen {
+    background: linear-gradient(180deg, #1a2e3e, #0f1f2a);
+  }
+  .state-calm .phone-screen {
+    background: linear-gradient(180deg, #1a3e2a, #0f2a1f);
+  }
+
+  .phone-app-name {
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: rgba(255,255,255,0.4);
+    margin-bottom: 10px;
+  }
+
+  /* Panic Button */
+  .panic-btn {
+    width: 120px;
+    height: 120px;
+    border-radius: 50%;
+    border: 4px solid rgba(244,67,54,0.6);
+    background: radial-gradient(circle, #e53935, #b71c1c);
+    color: #fff;
+    font-family: 'Poppins', sans-serif;
+    font-size: 0.75rem;
+    font-weight: 700;
+    cursor: pointer;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    box-shadow: 0 0 30px rgba(244,67,54,0.3);
+    transition: all 0.3s;
+    position: relative;
+    z-index: 2;
+  }
+  .panic-btn:hover {
+    transform: scale(1.05);
+    box-shadow: 0 0 50px rgba(244,67,54,0.5);
+  }
+  .panic-btn:active {
+    transform: scale(0.95);
+  }
+  .panic-btn-ring {
+    position: absolute;
+    width: 140px;
+    height: 140px;
+    border-radius: 50%;
+    border: 2px solid rgba(244,67,54,0.2);
+    animation: btnRing 2s ease-in-out infinite;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+  }
+  @keyframes btnRing {
+    0%, 100% { transform: translate(-50%, -50%) scale(1); opacity: 0.5; }
+    50% { transform: translate(-50%, -50%) scale(1.2); opacity: 0; }
+  }
+
+  .phone-status {
+    font-size: 0.65rem;
+    color: rgba(255,255,255,0.4);
+    margin-top: 14px;
+    text-align: center;
+    min-height: 30px;
+  }
+
+  /* Chat UI inside phone */
+  .chat-container {
+    width: 100%;
+    flex: 1;
+    display: none;
+    flex-direction: column;
+    padding: 0;
+    overflow: hidden;
+  }
+  .chat-container.active { display: flex; }
+
+  .chat-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 12px;
+    background: rgba(255,255,255,0.05);
+    border-bottom: 1px solid rgba(255,255,255,0.05);
+  }
+  .chat-avatar {
+    font-size: 24px;
+    line-height: 1;
+  }
+  .chat-name {
+    font-size: 0.7rem;
+    font-weight: 600;
+    color: rgba(255,255,255,0.8);
+  }
+  .chat-online {
+    font-size: 0.55rem;
+    color: #4caf50;
+  }
+
+  .chat-messages {
+    flex: 1;
+    overflow-y: auto;
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .chat-messages::-webkit-scrollbar { width: 0; }
+
+  .chat-bubble {
+    max-width: 85%;
+    padding: 8px 12px;
+    border-radius: 14px;
+    font-size: 0.62rem;
+    line-height: 1.5;
+    opacity: 0;
+    transform: translateY(10px);
+    animation: bubbleIn 0.4s forwards;
+  }
+  @keyframes bubbleIn {
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .bubble-ai {
+    background: rgba(79,195,247,0.15);
+    border: 1px solid rgba(79,195,247,0.2);
+    align-self: flex-start;
+    border-bottom-left-radius: 4px;
+    color: #b3e5fc;
+  }
+  .bubble-user {
+    background: rgba(171,71,188,0.15);
+    border: 1px solid rgba(171,71,188,0.2);
+    align-self: flex-end;
+    border-bottom-right-radius: 4px;
+    color: #e1bee7;
+  }
+
+  .typing-indicator {
+    display: flex;
+    gap: 4px;
+    padding: 8px 14px;
+    align-self: flex-start;
+  }
+  .typing-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: rgba(79,195,247,0.5);
+    animation: typingBounce 1s ease-in-out infinite;
+  }
+  .typing-dot:nth-child(2) { animation-delay: 0.15s; }
+  .typing-dot:nth-child(3) { animation-delay: 0.3s; }
+  @keyframes typingBounce {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-5px); }
+  }
+
+  /* Penguin character next to phone */
+  .penguin-character {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    opacity: 0;
+    transform: translateX(40px);
+    transition: all 0.8s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .penguin-character.visible {
+    opacity: 1;
+    transform: translateX(0);
+  }
+
+  .penguin-big {
+    font-size: 120px;
+    line-height: 1;
+    filter: drop-shadow(0 10px 30px rgba(79,195,247,0.3));
+  }
+  .penguin-big.floating {
+    animation: floatPenguin 3s ease-in-out infinite;
+  }
+  @keyframes floatPenguin {
+    0%, 100% { transform: translateY(0) rotate(0deg); }
+    25% { transform: translateY(-10px) rotate(2deg); }
+    75% { transform: translateY(-5px) rotate(-2deg); }
+  }
+
+  .penguin-speech {
+    position: absolute;
+    top: -50px;
+    left: 50%;
+    transform: translateX(-50%) scale(0.8);
+    background: rgba(79,195,247,0.1);
+    border: 1px solid rgba(79,195,247,0.3);
+    border-radius: 16px;
+    border-bottom-left-radius: 4px;
+    padding: 12px 16px;
+    font-size: 0.75rem;
+    color: #b3e5fc;
+    max-width: 200px;
+    min-width: 150px;
+    text-align: center;
+    line-height: 1.5;
+    opacity: 0;
+    transition: all 0.4s;
+    z-index: 10;
+    white-space: nowrap;
+  }
+  .penguin-speech.visible {
+    opacity: 1;
+    transform: translateX(-50%) scale(1);
+  }
+
+  /* Heart rate display */
+  .hr-display {
+    position: absolute;
+    top: -40px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.75rem;
+    color: #ef5350;
+    opacity: 0;
+    transition: opacity 0.4s;
+  }
+  .hr-display.visible { opacity: 1; }
+  .hr-heart {
+    animation: heartbeat 0.6s ease-in-out infinite;
+    display: inline-block;
+  }
+  @keyframes heartbeat {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.3); }
+  }
+  .hr-calming { color: #ffb74d; }
+  .hr-calming .hr-heart { animation-duration: 0.9s; }
+  .hr-calm { color: #66bb6a; }
+  .hr-calm .hr-heart { animation-duration: 1.4s; }
+
+  /* Reset button */
+  .reset-btn {
+    position: fixed;
+    top: 24px;
+    right: 30px;
+    background: rgba(255,255,255,0.08);
+    border: 1px solid rgba(255,255,255,0.15);
+    color: rgba(255,255,255,0.5);
+    padding: 8px 18px;
+    border-radius: 8px;
+    font-family: 'Poppins', sans-serif;
+    font-size: 0.75rem;
+    cursor: pointer;
+    z-index: 100;
+    transition: all 0.3s;
+    display: none;
+  }
+  .reset-btn:hover {
+    background: rgba(255,255,255,0.15);
+    color: #fff;
+  }
+
+  /* Particles background */
+  .particles {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    overflow: hidden;
+  }
+  .particle {
+    position: absolute;
+    width: 3px;
+    height: 3px;
+    background: rgba(79,195,247,0.15);
+    border-radius: 50%;
+    animation: drift linear infinite;
+  }
+  @keyframes drift {
+    from { transform: translateY(100vh) rotate(0deg); opacity: 0; }
+    10% { opacity: 1; }
+    90% { opacity: 1; }
+    to { transform: translateY(-10vh) rotate(360deg); opacity: 0; }
+  }
+
+  /* Breathing circle */
+  .breathe-circle {
+    width: 100px;
+    height: 100px;
+    border-radius: 50%;
+    border: 2px solid rgba(79,195,247,0.3);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.6rem;
+    color: rgba(79,195,247,0.7);
+    animation: breathe 6s ease-in-out infinite;
+    margin: 10px 0;
+  }
+  .breathe-circle.active {
+    display: flex;
+  }
+  @keyframes breathe {
+    0%, 100% { transform: scale(0.7); }
+    50% { transform: scale(1); border-color: rgba(76,175,80,0.5); }
+  }
+
+  .hackathon-badge {
+    position: fixed;
+    top: 20px;
+    left: 30px;
+    font-size: 0.65rem;
+    color: rgba(255,255,255,0.3);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    z-index: 100;
+  }
+</style>
+</head>
+<body>
+
+<div class="particles" id="particles"></div>
+<div class="hackathon-badge">LNP &mdash; Nepali US Hackathon 2026</div>
+<button class="reset-btn" id="resetBtn" onclick="resetDemo()">Reset Demo</button>
+
+<!-- ═══════ SLIDE 1 ═══════ -->
+<div class="slide active" id="slide1">
+  <div class="slide1-title">LNP &mdash; Life Navigation Penguin</div>
+  <div class="slide1-subtitle">AI-powered panic attack intervention through wearable detection</div>
+
+  <div class="flow-container">
+    <!-- Card 1: Watch -->
+    <div class="flow-card card-watch" id="fc1">
+      <svg class="watch-svg" viewBox="0 0 80 100">
+        <!-- Band top -->
+        <rect x="25" y="0" width="30" height="20" rx="4" fill="#37474f"/>
+        <!-- Watch body -->
+        <rect x="12" y="20" width="56" height="56" rx="12" fill="#263238" stroke="#4fc3f7" stroke-width="1.5"/>
+        <!-- Screen -->
+        <rect x="18" y="26" width="44" height="44" rx="6" fill="#0a1a2a"/>
+        <!-- Heart icon -->
+        <text x="40" y="50" text-anchor="middle" font-size="18" fill="#ef5350">&#10084;</text>
+        <text x="40" y="64" text-anchor="middle" font-size="9" fill="#ef5350" font-family="Poppins">128</text>
+        <!-- Pulse ring -->
+        <circle class="watch-pulse-ring" cx="40" cy="48" r="18" fill="none" stroke="#ef5350" stroke-width="1"/>
+        <!-- Band bottom -->
+        <rect x="25" y="76" width="30" height="20" rx="4" fill="#37474f"/>
+      </svg>
+      <div class="flow-label">Wearable Detects</div>
+      <div class="watch-metrics">
+        <div class="metric"><span class="metric-icon">&#10084;</span> Heart Rate</div>
+        <div class="metric"><span class="metric-icon">&#x1FA78;</span> Blood Pressure</div>
+        <div class="metric"><span class="metric-icon">&#x1F4A7;</span> SpO2 Level</div>
+        <div class="metric"><span class="metric-icon">&#x1F321;</span> Skin Temperature</div>
+        <div class="metric"><span class="metric-icon">&#x26A1;</span> Skin Conductance</div>
+        <div class="metric"><span class="metric-icon">&#x1F4CA;</span> HRV Analysis</div>
+      </div>
+    </div>
+
+    <div class="flow-arrow" id="fa1">&rarr;</div>
+
+    <!-- Card 2: Person -->
+    <div class="flow-card card-person" id="fc2">
+      <div class="person-icon shaking">&#x1F9D1;</div>
+      <div class="flow-label" style="margin-top:16px;">Panic Detected</div>
+      <div class="flow-desc">Abnormal vitals trigger an automatic alert &mdash; the app activates instantly</div>
+    </div>
+
+    <div class="flow-arrow" id="fa2">&rarr;</div>
+
+    <!-- Card 3: AI -->
+    <div class="flow-card card-ai" id="fc3">
+      <div class="penguin-icon bouncing">&#x1F427;</div>
+      <div class="flow-label" style="margin-top:16px;">AI Companion Engages</div>
+      <div class="flow-desc">A friendly AI penguin talks to the user, guiding them to a calm state through conversation</div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════ SLIDE 2 ═══════ -->
+<div class="slide" id="slide2">
+  <div class="demo-title">Try it &mdash; Press the Panic Button</div>
+
+  <div class="demo-scene">
+    <!-- Phone mockup -->
+    <div class="phone state-idle" id="phone">
+      <div class="phone-notch"></div>
+      <div class="phone-screen">
+        <div class="hr-display" id="hrDisplay">
+          <span class="hr-heart">&#10084;</span>
+          <span id="hrValue">128 BPM</span>
+        </div>
+        <div class="phone-app-name">LNP</div>
+
+        <!-- Idle state -->
+        <div id="idleView">
+          <div class="panic-btn-ring"></div>
+          <button class="panic-btn" id="panicBtn" onclick="startPanicSequence()">
+            PANIC<br>MODE
+          </button>
+          <div class="phone-status">Watch connected &bull; Monitoring vitals</div>
+        </div>
+
+        <!-- Chat state -->
+        <div class="chat-container" id="chatView">
+          <div class="chat-header">
+            <div class="chat-avatar">&#x1F427;</div>
+            <div>
+              <div class="chat-name">Pingu &mdash; Your AI Friend</div>
+              <div class="chat-online">&#9679; Online now</div>
+            </div>
+          </div>
+          <div class="chat-messages" id="chatMessages"></div>
+          <div class="breathe-circle" id="breatheCircle">
+            Breathe...
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Penguin character (right of phone) -->
+    <div class="penguin-character" id="penguinChar">
+      <div class="penguin-speech" id="penguinSpeech"></div>
+      <div class="penguin-big floating" id="penguinEmoji">&#x1F427;</div>
+    </div>
+  </div>
+</div>
+
+<!-- Nav dots -->
+<div class="nav-dots">
+  <button class="nav-dot active" onclick="goSlide(0)"></button>
+  <button class="nav-dot" onclick="goSlide(1)"></button>
+</div>
+
+<script>
+// ─── PARTICLES ───
+(function createParticles() {
+  const c = document.getElementById('particles');
+  for (let i = 0; i < 30; i++) {
+    const p = document.createElement('div');
+    p.className = 'particle';
+    p.style.left = Math.random() * 100 + '%';
+    p.style.animationDuration = (8 + Math.random() * 12) + 's';
+    p.style.animationDelay = Math.random() * 10 + 's';
+    p.style.width = p.style.height = (2 + Math.random() * 3) + 'px';
+    c.appendChild(p);
+  }
+})();
+
+// ─── SLIDES ───
+let currentSlide = 0;
+const slides = document.querySelectorAll('.slide');
+const dots = document.querySelectorAll('.nav-dot');
+
+function goSlide(n) {
+  slides[currentSlide].classList.remove('active');
+  dots[currentSlide].classList.remove('active');
+  currentSlide = n;
+  slides[currentSlide].classList.add('active');
+  dots[currentSlide].classList.add('active');
+
+  if (n === 0) animateSlide1();
+  if (n === 1) document.getElementById('resetBtn').style.display = 'block';
+  else document.getElementById('resetBtn').style.display = 'none';
+}
+
+// Keyboard nav
+document.addEventListener('keydown', e => {
+  if (e.key === 'ArrowRight' || e.key === ' ') {
+    e.preventDefault();
+    goSlide(Math.min(currentSlide + 1, slides.length - 1));
+  }
+  if (e.key === 'ArrowLeft') {
+    goSlide(Math.max(currentSlide - 1, 0));
+  }
+});
+
+// ─── SLIDE 1 ANIMATION ───
+function animateSlide1() {
+  const cards = [document.getElementById('fc1'), document.getElementById('fc2'), document.getElementById('fc3')];
+  const arrows = [document.getElementById('fa1'), document.getElementById('fa2')];
+  cards.forEach(c => c.classList.remove('visible'));
+  arrows.forEach(a => a.classList.remove('visible'));
+
+  cards[0].classList.add('visible');
+  setTimeout(() => { arrows[0].classList.add('visible'); }, 400);
+  setTimeout(() => { cards[1].classList.add('visible'); }, 700);
+  setTimeout(() => { arrows[1].classList.add('visible'); }, 1100);
+  setTimeout(() => { cards[2].classList.add('visible'); }, 1400);
+}
+animateSlide1();
+
+// ─── SLIDE 2 — INTERACTIVE DEMO ───
+const conversations = [
+  { type: 'ai', text: "Hey, I noticed your heart rate spiked. I'm right here with you. You're safe." },
+  { type: 'ai', text: "Let's do something together. Can you tell me 3 things you can see right now?" },
+  { type: 'user', text: "Um... a table, my water bottle, the window..." },
+  { type: 'ai', text: "Great job! Those are real things around you. You're grounded. Now... what's your favorite food? Mine's fish, obviously. &#x1F41F;" },
+  { type: 'user', text: "Haha... I like momo" },
+  { type: 'ai', text: "Momo! Now I'm hungry. Imagine the steam coming off a fresh plate of momo... the smell... &#x1F60B;" },
+  { type: 'ai', text: "See? Your breathing is getting steadier. Let's breathe together for a moment..." },
+  { type: 'breathe', duration: 5000 },
+  { type: 'ai', text: "You're doing amazing. Your heart rate is coming down. You've got this. I'll stay right here. &#x1F49A;" },
+];
+
+const penguinQuotes = [
+  "I'm here for you!",
+  "You're not alone.",
+  "Let's breathe together...",
+  "You're doing great!",
+  "Safe and sound. &#x1F49A;",
+];
+
+let demoRunning = false;
+
+function startPanicSequence() {
+  if (demoRunning) return;
+  demoRunning = true;
+
+  const phone = document.getElementById('phone');
+  const hrDisplay = document.getElementById('hrDisplay');
+  const penguinChar = document.getElementById('penguinChar');
+
+  // Phase 1: Panic detected
+  phone.className = 'phone state-panic';
+  hrDisplay.classList.add('visible');
+  document.getElementById('hrValue').textContent = '128 BPM';
+  hrDisplay.className = 'hr-display visible';
+
+  // Show penguin after delay
+  setTimeout(() => {
+    penguinChar.classList.add('visible');
+    showPenguinSpeech(penguinQuotes[0]);
+    speak("Hey hey, I'm here for you! Don't worry, we'll get through this together.");
+  }, 800);
+
+  // Phase 2: Switch to chat
+  setTimeout(() => {
+    phone.className = 'phone state-calming';
+    document.getElementById('idleView').style.display = 'none';
+    document.getElementById('chatView').classList.add('active');
+    hrDisplay.className = 'hr-display visible hr-calming';
+    document.getElementById('hrValue').textContent = '105 BPM';
+    runConversation();
+  }, 2000);
+}
+
+async function runConversation() {
+  const msgContainer = document.getElementById('chatMessages');
+  let penguinIdx = 1;
+
+  for (let i = 0; i < conversations.length; i++) {
+    const msg = conversations[i];
+
+    if (!demoRunning) return; // Stop if reset
+
+    if (msg.type === 'breathe') {
+      document.getElementById('breatheCircle').classList.add('active');
+      await speak("Breathe in slowly... hold... and breathe out. You're doing great. Let's do that again. Breathe in... hold... and let it go.");
+      await sleep(1000);
+      document.getElementById('breatheCircle').classList.remove('active');
+      continue;
+    }
+
+    // Show typing indicator
+    if (msg.type === 'ai') {
+      const typing = createTyping();
+      msgContainer.appendChild(typing);
+      msgContainer.scrollTop = msgContainer.scrollHeight;
+      await sleep(1200);
+      typing.remove();
+    } else {
+      await sleep(800);
+    }
+
+    const bubble = document.createElement('div');
+    bubble.className = 'chat-bubble ' + (msg.type === 'ai' ? 'bubble-ai' : 'bubble-user');
+    bubble.innerHTML = msg.text;
+    msgContainer.appendChild(bubble);
+    msgContainer.scrollTop = msgContainer.scrollHeight;
+
+    // Speak AI messages aloud
+    if (msg.type === 'ai') {
+      // Update penguin speech periodically
+      if (penguinIdx < penguinQuotes.length) {
+        showPenguinSpeech(penguinQuotes[penguinIdx++]);
+      }
+      await speak(msg.text);
+    }
+
+    // Gradually calm the heart rate
+    if (i === 3) {
+      document.getElementById('hrValue').textContent = '95 BPM';
+    }
+    if (i === 5) {
+      document.getElementById('hrValue').textContent = '82 BPM';
+      const hrDisplay = document.getElementById('hrDisplay');
+      hrDisplay.className = 'hr-display visible hr-calm';
+    }
+    if (i === conversations.length - 1) {
+      document.getElementById('hrValue').textContent = '72 BPM';
+      document.getElementById('phone').className = 'phone state-calm';
+    }
+
+    await sleep(500);
+  }
+}
+
+function createTyping() {
+  const div = document.createElement('div');
+  div.className = 'typing-indicator';
+  div.innerHTML = '<div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div>';
+  return div;
+}
+
+function showPenguinSpeech(text) {
+  const speech = document.getElementById('penguinSpeech');
+  speech.innerHTML = text;
+  speech.classList.add('visible');
+}
+
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+// ─── TEXT-TO-SPEECH (Chill Penguin Voice) ───
+let selectedVoice = null;
+
+function initVoice() {
+  const voices = speechSynthesis.getVoices();
+  // Prefer a soft/friendly voice — try these in order
+  const preferred = ['samantha', 'karen', 'moira', 'fiona', 'tessa', 'daniel', 'google uk english female', 'google us english'];
+  for (const pref of preferred) {
+    const match = voices.find(v => v.name.toLowerCase().includes(pref));
+    if (match) { selectedVoice = match; break; }
+  }
+  // Fallback to first English voice
+  if (!selectedVoice) {
+    selectedVoice = voices.find(v => v.lang.startsWith('en')) || voices[0];
+  }
+}
+
+// Load voices (they load async in some browsers)
+speechSynthesis.onvoiceschanged = initVoice;
+initVoice();
+
+function speak(text) {
+  return new Promise(resolve => {
+    // Strip HTML entities and emojis for cleaner speech
+    const clean = text
+      .replace(/&#x[0-9A-Fa-f]+;/g, '')
+      .replace(/&mdash;/g, '—')
+      .replace(/&bull;/g, '')
+      .replace(/<[^>]*>/g, '')
+      .replace(/[\u{1F000}-\u{1FFFF}]/gu, '')
+      .trim();
+
+    if (!clean) { resolve(); return; }
+
+    const utter = new SpeechSynthesisUtterance(clean);
+    if (selectedVoice) utter.voice = selectedVoice;
+    utter.rate = 0.85;   // Slow and calm
+    utter.pitch = 1.05;  // Slightly warm
+    utter.volume = 1;
+    utter.onend = resolve;
+    utter.onerror = resolve;
+    speechSynthesis.speak(utter);
+  });
+}
+
+function resetDemo() {
+  demoRunning = false;
+  speechSynthesis.cancel(); // Stop any ongoing speech
+  const phone = document.getElementById('phone');
+  phone.className = 'phone state-idle';
+  document.getElementById('idleView').style.display = '';
+  document.getElementById('chatView').classList.remove('active');
+  document.getElementById('chatMessages').innerHTML = '';
+  document.getElementById('hrDisplay').classList.remove('visible');
+  document.getElementById('hrDisplay').className = 'hr-display';
+  document.getElementById('penguinChar').classList.remove('visible');
+  document.getElementById('penguinSpeech').classList.remove('visible');
+  document.getElementById('breatheCircle').classList.remove('active');
+}
+</script>
+
+</body>
+</html>
